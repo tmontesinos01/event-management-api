@@ -3,6 +3,7 @@ using EventManagement.Application.DTOs.Eventos;
 using EventManagement.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using EventManagement.API.DTOs;
 
 namespace EventManagement.API.Controllers;
 
@@ -139,6 +140,50 @@ public class EventosController : ControllerBase
         catch (Exception ex)
         {
             return BadRequest(new { Message = ex.Message });
+        }
+    }
+    [HttpPost("{id}/upload-image")]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UploadImage(string id, [FromForm] UploadImageRequest request, [FromServices] IFileStorageService fileStorageService, [FromServices] EventManagement.Domain.Interfaces.IUnitOfWork unitOfWork)
+    {
+        if (request == null || request.File == null || request.File.Length == 0)
+        {
+            return BadRequest(new { Message = "El archivo es requerido y no puede estar vacío." });
+        }
+
+        var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(usuarioId)) return Unauthorized();
+
+        var evento = await _eventoService.GetByIdAsync(id);
+        if (evento == null) return NotFound(new { Message = "Evento no encontrado." });
+
+        if (evento.CreatedBy != usuarioId) return Forbid(); // Solo el creador puede subir imagenes
+
+        try
+        {
+            using var stream = request.File.OpenReadStream();
+            var imageUrl = await fileStorageService.SaveFileAsync(stream, request.File.FileName);
+            
+            var eventoImage = new EventManagement.Domain.Entities.EventoImage
+            {
+                Id = Guid.NewGuid().ToString(),
+                EventoId = id,
+                Url = imageUrl,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await unitOfWork.EventoImages.AddAsync(eventoImage);
+            await unitOfWork.SaveChangesAsync();
+
+            return Ok(new { Url = imageUrl, Message = "Imagen subida exitosamente." });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { Message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { Message = "Error interno al subir la imagen.", Detail = ex.Message });
         }
     }
 }

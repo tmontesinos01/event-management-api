@@ -16,6 +16,9 @@ public class Usuario : BaseEntity
 
     public string IdPerfil { get; set; } = string.Empty;
 
+    [System.ComponentModel.DataAnnotations.Schema.ForeignKey("Perfil")]
+    public string PerfilId { get; set; } = string.Empty;
+
     public bool Activo { get; set; } = true;
 
     /// <summary>

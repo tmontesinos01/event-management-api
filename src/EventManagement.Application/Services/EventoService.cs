@@ -53,6 +53,7 @@ public class EventoService : IEventoService
             Description = dto.Description,
             CategoryId = dto.CategoryId,
             CreatedBy = usuarioId,
+            CreatorId = usuarioId,
             Latitude = dto.Latitude,
             Longitude = dto.Longitude,
             Address = dto.Address,

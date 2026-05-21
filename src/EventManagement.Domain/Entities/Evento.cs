@@ -17,6 +17,9 @@ public class Evento : BaseEntity
 
     public string CategoryId { get; set; } = string.Empty;
 
+    [System.ComponentModel.DataAnnotations.Schema.ForeignKey("Creator")]
+    public string? CreatorId { get; set; }
+
     public double Latitude { get; set; }
 
     public double Longitude { get; set; }

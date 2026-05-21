@@ -40,6 +40,7 @@ public class AuthService : IAuthService
             Email = request.Email.ToLowerInvariant(),
             Password = _passwordHasher.Hash(request.Password),
             IdPerfil = "User", // Aquí habría que asignar un Perfil real si es relación foránea
+            PerfilId = "User", // Satisfy the database foreign key constraint
             CreatedAt = DateTime.UtcNow,
             Activo = true
         };

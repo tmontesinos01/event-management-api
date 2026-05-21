@@ -46,6 +46,7 @@ public class UsuarioService : IUsuarioService
                 throw new Exception("Perfil asignado no válido.");
                 
             usuario.IdPerfil = dto.IdPerfil;
+            usuario.PerfilId = dto.IdPerfil;
         }
 
         if (dto.IsLike.HasValue) usuario.IsLike = dto.IsLike.Value;

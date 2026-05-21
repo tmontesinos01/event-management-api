@@ -4,6 +4,8 @@ using EventManagement.Domain.Interfaces;
 using EventManagement.Infrastructure.Data;
 using EventManagement.Infrastructure.Repositories;
 using EventManagement.Infrastructure.Services;
+using EventManagement.Infrastructure.Settings;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -54,6 +56,11 @@ public static class DependencyInjection
         // --- JWT Token Service y Password Hasher ---
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IPasswordHasher, BcryptPasswordHasher>();
+
+        // --- Configuración de FileStorage ---
+        services.Configure<FileStorageSettings>(configuration.GetSection("FileStorage"));
+        services.AddScoped<IFileStorageService, FileStorageService>();
+
 
         // --- Autenticación JWT Bearer ---
         var jwtSettings = configuration.GetSection("JwtSettings");
