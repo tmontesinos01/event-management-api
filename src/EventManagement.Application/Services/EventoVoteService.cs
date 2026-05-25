@@ -13,17 +13,17 @@ public class EventoVoteService : IEventoVoteService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<bool> VoteLikeAsync(string eventoId, string usuarioId)
+    public async Task<bool> VoteLikeAsync(int eventoId, int usuarioId)
     {
         return await ProcessVoteAsync(eventoId, usuarioId, VoteType.Like);
     }
 
-    public async Task<bool> VoteDislikeAsync(string eventoId, string usuarioId)
+    public async Task<bool> VoteDislikeAsync(int eventoId, int usuarioId)
     {
         return await ProcessVoteAsync(eventoId, usuarioId, VoteType.Dislike);
     }
 
-    private async Task<bool> ProcessVoteAsync(string eventoId, string usuarioId, VoteType newVoteType)
+    private async Task<bool> ProcessVoteAsync(int eventoId, int usuarioId, VoteType newVoteType)
     {
         var evento = await _unitOfWork.Eventos.GetByIdAsync(eventoId);
         if (evento == null || evento.IsDeleted)
@@ -59,7 +59,6 @@ public class EventoVoteService : IEventoVoteService
             // Crear nuevo voto
             var vote = new EventoVote
             {
-                Id = $"{eventoId}_{usuarioId}",
                 EventoId = eventoId,
                 UsuarioId = usuarioId,
                 Type = newVoteType,
@@ -101,5 +100,15 @@ public class EventoVoteService : IEventoVoteService
         await _unitOfWork.SaveChangesAsync();
 
         return true;
+    }
+
+    public Task<bool> VoteLikeAsync(string eventoId, string usuarioId)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<bool> VoteDislikeAsync(string eventoId, string usuarioId)
+    {
+        throw new NotImplementedException();
     }
 }

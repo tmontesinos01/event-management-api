@@ -8,4 +8,5 @@ namespace EventManagement.Domain.Interfaces;
 public interface IPerfilRepository : IRepository<Perfil>
 {
     Task<bool> ExistsByNombreAsync(string nombre);
+    Task<Perfil?> GetByNameAsync(string v);
 }

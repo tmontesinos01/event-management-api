@@ -31,7 +31,7 @@ public class EventoService : IEventoService
             .Select(MapToResponseDto);
     }
 
-    public async Task<EventoResponseDto?> GetByIdAsync(string id)
+    public async Task<EventoResponseDto?> GetByIdAsync(int id)
     {
         var evento = await _unitOfWork.Eventos.GetByIdWithDetailsAsync(id);
         if (evento == null) return null;
@@ -39,7 +39,7 @@ public class EventoService : IEventoService
         return MapToResponseDto(evento);
     }
 
-    public async Task<EventoResponseDto> CreateAsync(EventoCreateDto dto, string usuarioId)
+    public async Task<EventoResponseDto> CreateAsync(EventoCreateDto dto, int usuarioId)
     {
         // Validar si la categoría existe y no está eliminada
         var categoria = await _unitOfWork.Categorias.GetByIdAsync(dto.CategoryId);
@@ -48,7 +48,6 @@ public class EventoService : IEventoService
 
         var evento = new Evento
         {
-            Id = Guid.NewGuid().ToString(),
             Title = dto.Title,
             Description = dto.Description,
             CategoryId = dto.CategoryId,
@@ -71,7 +70,7 @@ public class EventoService : IEventoService
         return MapToResponseDto(evento);
     }
 
-    public async Task<EventoResponseDto> UpdateAsync(string id, EventoUpdateDto dto, string usuarioId)
+    public async Task<EventoResponseDto> UpdateAsync(int id, EventoUpdateDto dto, int usuarioId)
     {
         var evento = await _unitOfWork.Eventos.GetByIdAsync(id);
         if (evento == null || evento.IsDeleted)
@@ -100,7 +99,7 @@ public class EventoService : IEventoService
         return MapToResponseDto(evento);
     }
 
-    public async Task<bool> DeleteAsync(string id)
+    public async Task<bool> DeleteAsync(int id)
     {
         var evento = await _unitOfWork.Eventos.GetByIdAsync(id);
         if (evento == null || evento.IsDeleted) return false;

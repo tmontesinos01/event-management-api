@@ -27,7 +27,7 @@ public class UsuariosController : ControllerBase
     }
 
     [HttpGet("obtener/{id}")]
-    public async Task<IActionResult> GetById(string id)
+    public async Task<IActionResult> GetById(int id)
     {
         // Validación de permisos: un usuario normal solo debería poder ver su propio perfil
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -47,21 +47,21 @@ public class UsuariosController : ControllerBase
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(currentUserId)) return Unauthorized();
 
-        var usuario = await _usuarioService.GetByIdAsync(currentUserId);
+        var usuario = await _usuarioService.GetByIdAsync(int.Parse(currentUserId));
         if (usuario == null) return NotFound(new { Message = "Usuario no encontrado." });
 
         return Ok(usuario);
     }
 
     [HttpPut("actualizar/{id}")]
-    public async Task<IActionResult> Update(string id, [FromBody] UsuarioUpdateDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] UsuarioUpdateDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         
         // Solo el propio usuario o un admin puede editar
-        if (currentUserId != id && !User.IsInRole("Admin")) 
+        if (int.Parse(currentUserId) != id && !User.IsInRole("Admin")) 
             return Forbid();
 
         try
@@ -77,7 +77,7 @@ public class UsuariosController : ControllerBase
 
     [HttpDelete("eliminar/{id}")]
     [Authorize(Roles = "Admin")] // Ejemplo: Solo admins eliminan cuentas
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(int id)
     {
         var result = await _usuarioService.DeleteAsync(id);
         if (!result) return NotFound(new { Message = "Usuario no encontrado o ya estaba inactivo." });

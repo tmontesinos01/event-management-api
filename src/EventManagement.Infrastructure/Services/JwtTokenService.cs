@@ -35,7 +35,7 @@ public class JwtTokenService : IJwtTokenService
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
             new Claim(ClaimTypes.Name, user.Nombre),
-            new Claim(ClaimTypes.Role, user.IdPerfil),
+            new Claim(ClaimTypes.Role, user.Perfil.Nombre),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 

@@ -11,7 +11,7 @@ public class EventoUpdateDto
     public string? Description { get; set; }
 
     [Required(ErrorMessage = "La categoría es requerida.")]
-    public string CategoryId { get; set; } = string.Empty;
+    public int CategoryId { get; set; }
 
     [Required]
     public double Latitude { get; set; }

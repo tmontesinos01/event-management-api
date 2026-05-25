@@ -27,7 +27,7 @@ public class CategoriasController : ControllerBase
 
     [HttpGet("obtener/{id}")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetById(string id)
+    public async Task<IActionResult> GetById(int id)
     {
         var categoria = await _categoriaService.GetByIdAsync(id);
         if (categoria == null) return NotFound(new { Message = "Categoría no encontrada." });
@@ -52,7 +52,7 @@ public class CategoriasController : ControllerBase
     }
 
     [HttpPut("actualizar/{id}")]
-    public async Task<IActionResult> Update(string id, [FromBody] CategoriaUpdateDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] CategoriaUpdateDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
@@ -68,7 +68,7 @@ public class CategoriasController : ControllerBase
     }
 
     [HttpDelete("eliminar/{id}")]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(int id)
     {
         var result = await _categoriaService.DeleteAsync(id);
         if (!result) return NotFound(new { Message = "Categoría no encontrada." });

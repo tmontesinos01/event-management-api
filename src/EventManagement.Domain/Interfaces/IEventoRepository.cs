@@ -8,7 +8,7 @@ namespace EventManagement.Domain.Interfaces;
 public interface IEventoRepository : IRepository<Evento>
 {
     Task<IEnumerable<Evento>> GetActiveEventosAsync();
-    Task<IEnumerable<Evento>> GetByCategoryAsync(string categoryId);
-    Task<IEnumerable<Evento>> GetByCreatorAsync(string usuarioId);
-    Task<Evento?> GetByIdWithDetailsAsync(string id);
+    Task<IEnumerable<Evento>> GetByCategoryAsync(int categoryId);
+    Task<IEnumerable<Evento>> GetByCreatorAsync(int usuarioId);
+    Task<Evento?> GetByIdWithDetailsAsync(int id);
 }

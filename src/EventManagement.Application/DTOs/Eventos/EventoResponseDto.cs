@@ -2,11 +2,11 @@ namespace EventManagement.Application.DTOs.Eventos;
 
 public class EventoResponseDto
 {
-    public string Id { get; set; } = string.Empty;
+    public int Id { get; set; } = 0;
     public string Title { get; set; } = string.Empty;
     public string? Description { get; set; }
-    public string CreatedBy { get; set; } = string.Empty;
-    public string CategoryId { get; set; } = string.Empty;
+    public int CreatedBy { get; set; } = 0;
+    public int CategoryId { get; set; } = 0;
     
     // Geolocalización
     public double Latitude { get; set; }

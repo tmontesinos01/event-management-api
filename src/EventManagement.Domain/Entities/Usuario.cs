@@ -13,23 +13,19 @@ public class Usuario : BaseEntity
     public string Email { get; set; } = string.Empty;
 
     public string Password { get; set; } = string.Empty;
-
-    public string IdPerfil { get; set; } = string.Empty;
-
     [System.ComponentModel.DataAnnotations.Schema.ForeignKey("Perfil")]
-    public string PerfilId { get; set; } = string.Empty;
-
+    public int IdPerfil { get; set; }
     public bool Activo { get; set; } = true;
 
     /// <summary>
     /// Indica si el usuario puede recibir likes.
     /// </summary>
-    public bool IsLike { get; set; } = false;
+    public bool IsLike { get; set; } = true;
 
     /// <summary>
     /// Indica si el usuario puede dar likes.
     /// </summary>
-    public bool GiveLike { get; set; } = false;
+    public bool GiveLike { get; set; } = true;
 
     // Navegación
     public Perfil Perfil { get; set; } = null!;

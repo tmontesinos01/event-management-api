@@ -25,7 +25,7 @@ public class PerfilesController : ControllerBase
     }
 
     [HttpGet("obtener/{id}")]
-    public async Task<IActionResult> GetById(string id)
+    public async Task<IActionResult> GetById(int id)
     {
         var perfil = await _perfilService.GetByIdAsync(id);
         if (perfil == null) return NotFound(new { Message = "Perfil no encontrado." });
@@ -50,7 +50,7 @@ public class PerfilesController : ControllerBase
     }
 
     [HttpPut("actualizar/{id}")]
-    public async Task<IActionResult> Update(string id, [FromBody] PerfilUpdateDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] PerfilUpdateDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
@@ -66,7 +66,7 @@ public class PerfilesController : ControllerBase
     }
 
     [HttpDelete("eliminar/{id}")]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(int id)
     {
         var result = await _perfilService.DeleteAsync(id);
         if (!result) return NotFound(new { Message = "Perfil no encontrado." });

@@ -26,7 +26,7 @@ public class CategoriaService : ICategoriaService
         });
     }
 
-    public async Task<CategoriaResponseDto?> GetByIdAsync(string id)
+    public async Task<CategoriaResponseDto?> GetByIdAsync(int id)
     {
         var categoria = await _unitOfWork.Categorias.GetByIdAsync(id);
         if (categoria == null || categoria.IsDeleted) return null;
@@ -47,7 +47,6 @@ public class CategoriaService : ICategoriaService
 
         var categoria = new Categoria
         {
-            Id = Guid.NewGuid().ToString(),
             Nombre = dto.Nombre,
             CreatedAt = DateTime.UtcNow
         };
@@ -64,7 +63,7 @@ public class CategoriaService : ICategoriaService
         };
     }
 
-    public async Task<CategoriaResponseDto> UpdateAsync(string id, CategoriaUpdateDto dto)
+    public async Task<CategoriaResponseDto> UpdateAsync(int id, CategoriaUpdateDto dto)
     {
         var categoria = await _unitOfWork.Categorias.GetByIdAsync(id);
         if (categoria == null || categoria.IsDeleted)
@@ -88,7 +87,7 @@ public class CategoriaService : ICategoriaService
         };
     }
 
-    public async Task<bool> DeleteAsync(string id)
+    public async Task<bool> DeleteAsync(int id)
     {
         var categoria = await _unitOfWork.Categorias.GetByIdAsync(id);
         if (categoria == null || categoria.IsDeleted) return false;

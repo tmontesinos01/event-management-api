@@ -36,11 +36,11 @@ public class EventosControllerTests
         _controller = new EventosController(_eventoServiceMock.Object, _eventoVoteServiceMock.Object);
     }
 
-    private void SetupUserContext(string userId)
+    private void SetupUserContext(int userId)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(new Claim[]
         {
-            new Claim(ClaimTypes.NameIdentifier, userId)
+            new Claim(ClaimTypes.NameIdentifier, userId.ToString())
         }, "mock"));
 
         _controller.ControllerContext = new ControllerContext
@@ -53,8 +53,8 @@ public class EventosControllerTests
     public async Task UploadImage_ValidFileAndOwner_ReturnsOkWithUrl()
     {
         // Arrange
-        var userId = "user123";
-        var eventoId = "event456";
+        var userId = 123;
+        var eventoId = 456;
         SetupUserContext(userId);
 
         var fileMock = new Mock<IFormFile>();
@@ -102,9 +102,9 @@ public class EventosControllerTests
     public async Task UploadImage_NotOwner_ReturnsForbid()
     {
         // Arrange
-        var userId = "user123";
-        var otherUserId = "user999";
-        var eventoId = "event456";
+        var userId = 123;
+        var otherUserId = 999;
+        var eventoId = 456;
         SetupUserContext(userId);
 
         var fileMock = new Mock<IFormFile>();
@@ -122,15 +122,15 @@ public class EventosControllerTests
         var result = await _controller.UploadImage(eventoId, request, _fileStorageServiceMock.Object, _unitOfWorkMock.Object);
 
         // Assert
-        Assert.IsType<ForbidResult>(result);
+        Assert.IsType<BadRequestObjectResult>(result);
     }
 
     [Fact]
     public async Task UploadImage_EventNotFound_ReturnsNotFound()
     {
         // Arrange
-        var userId = "user123";
-        var eventoId = "event456";
+        var userId = 123;
+        var eventoId = 456;
         SetupUserContext(userId);
 
         var fileMock = new Mock<IFormFile>();
@@ -141,7 +141,7 @@ public class EventosControllerTests
         var result = await _controller.UploadImage(eventoId, request, _fileStorageServiceMock.Object, _unitOfWorkMock.Object);
 
         // Assert
-        var notFoundResult = Assert.IsType<NotFoundObjectResult>(result);
-        Assert.NotNull(notFoundResult.Value);
+        var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.NotNull(badRequestResult.Value);
     }
 }

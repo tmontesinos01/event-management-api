@@ -9,23 +9,14 @@ namespace EventManagement.Domain.Entities;
 /// </summary>
 public class EventoVote : BaseEntity
 {
-    public string EventoId { get; set; } = string.Empty;
-
-    public string UsuarioId { get; set; } = string.Empty;
+    public int EventoId { get; set; }
+    public int UsuarioId { get; set; }
 
     public VoteType Type { get; set; }
 
     // Navegación
     public Evento Evento { get; set; } = null!;
     public Usuario Usuario { get; set; } = null!;
-
-    /// <summary>
-    /// Genera el Id compuesto a partir de EventoId y UsuarioId.
-    /// </summary>
-    public void GenerateCompositeId()
-    {
-        Id = $"{EventoId}_{UsuarioId}";
-    }
 }
 
 /// <summary>

@@ -5,8 +5,8 @@ namespace EventManagement.Application.Interfaces;
 public interface IPerfilService
 {
     Task<IEnumerable<PerfilResponseDto>> GetAllAsync();
-    Task<PerfilResponseDto?> GetByIdAsync(string id);
+    Task<PerfilResponseDto?> GetByIdAsync(int id);
     Task<PerfilResponseDto> CreateAsync(PerfilCreateDto dto);
-    Task<PerfilResponseDto> UpdateAsync(string id, PerfilUpdateDto dto);
-    Task<bool> DeleteAsync(string id);
+    Task<PerfilResponseDto> UpdateAsync(int id, PerfilUpdateDto dto);
+    Task<bool> DeleteAsync(int id);
 }

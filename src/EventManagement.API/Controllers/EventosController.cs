@@ -39,7 +39,7 @@ public class EventosController : ControllerBase
 
     [HttpGet("obtener/{id}")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetById(string id)
+    public async Task<IActionResult> GetById(int id)
     {
         var evento = await _eventoService.GetByIdAsync(id);
         if (evento == null) return NotFound(new { Message = "Evento no encontrado." });
@@ -57,7 +57,7 @@ public class EventosController : ControllerBase
 
         try
         {
-            var result = await _eventoService.CreateAsync(dto, usuarioId);
+            var result = await _eventoService.CreateAsync(dto, int.Parse(usuarioId));
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
         catch (Exception ex)
@@ -67,7 +67,7 @@ public class EventosController : ControllerBase
     }
 
     [HttpPut("actualizar/{id}")]
-    public async Task<IActionResult> Update(string id, [FromBody] EventoUpdateDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] EventoUpdateDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
@@ -76,7 +76,7 @@ public class EventosController : ControllerBase
 
         try
         {
-            var result = await _eventoService.UpdateAsync(id, dto, usuarioId);
+            var result = await _eventoService.UpdateAsync(id, dto, int.Parse(usuarioId));
             return Ok(result);
         }
         catch (Exception ex)
@@ -86,7 +86,7 @@ public class EventosController : ControllerBase
     }
 
     [HttpDelete("eliminar/{id}")]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(int id)
     {
         var result = await _eventoService.DeleteAsync(id);
         if (!result) return NotFound(new { Message = "Evento no encontrado." });
@@ -144,7 +144,7 @@ public class EventosController : ControllerBase
     }
     [HttpPost("{id}/upload-image")]
     [Consumes("multipart/form-data")]
-    public async Task<IActionResult> UploadImage(string id, [FromForm] UploadImageRequest request, [FromServices] IFileStorageService fileStorageService, [FromServices] EventManagement.Domain.Interfaces.IUnitOfWork unitOfWork)
+    public async Task<IActionResult> UploadImage(int id, [FromForm] UploadImageRequest request, [FromServices] IFileStorageService fileStorageService, [FromServices] EventManagement.Domain.Interfaces.IUnitOfWork unitOfWork)
     {
         if (request == null || request.File == null || request.File.Length == 0)
         {
@@ -157,7 +157,7 @@ public class EventosController : ControllerBase
         var evento = await _eventoService.GetByIdAsync(id);
         if (evento == null) return NotFound(new { Message = "Evento no encontrado." });
 
-        if (evento.CreatedBy != usuarioId) return Forbid(); // Solo el creador puede subir imagenes
+        if (evento.CreatedBy != Convert.ToInt32(usuarioId)) return Forbid(); // Solo el creador puede subir imagenes
 
         try
         {
@@ -166,7 +166,6 @@ public class EventosController : ControllerBase
             
             var eventoImage = new EventManagement.Domain.Entities.EventoImage
             {
-                Id = Guid.NewGuid().ToString(),
                 EventoId = id,
                 Url = imageUrl,
                 CreatedAt = DateTime.UtcNow

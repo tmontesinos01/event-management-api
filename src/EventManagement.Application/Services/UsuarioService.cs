@@ -22,7 +22,7 @@ public class UsuarioService : IUsuarioService
         return usuarios.Where(u => u.Activo).Select(MapToResponseDto);
     }
 
-    public async Task<UsuarioResponseDto?> GetByIdAsync(string id)
+    public async Task<UsuarioResponseDto?> GetByIdAsync(int id)
     {
         var usuario = await _unitOfWork.Usuarios.GetByIdAsync(id);
         if (usuario == null || !usuario.Activo) return null;
@@ -30,7 +30,7 @@ public class UsuarioService : IUsuarioService
         return MapToResponseDto(usuario);
     }
 
-    public async Task<UsuarioResponseDto> UpdateAsync(string id, UsuarioUpdateDto dto)
+    public async Task<UsuarioResponseDto> UpdateAsync(int id, UsuarioUpdateDto dto)
     {
         var usuario = await _unitOfWork.Usuarios.GetByIdAsync(id);
         if (usuario == null || !usuario.Activo)
@@ -41,12 +41,11 @@ public class UsuarioService : IUsuarioService
         if (dto.IdPerfil != null)
         {
             // Validar que el perfil exista
-            var perfil = await _unitOfWork.Perfiles.GetByIdAsync(dto.IdPerfil);
+            var perfil = await _unitOfWork.Perfiles.GetByIdAsync((int)dto.IdPerfil);
             if (perfil == null)
                 throw new Exception("Perfil asignado no válido.");
                 
-            usuario.IdPerfil = dto.IdPerfil;
-            usuario.PerfilId = dto.IdPerfil;
+            usuario.IdPerfil = (int)dto.IdPerfil;
         }
 
         if (dto.IsLike.HasValue) usuario.IsLike = dto.IsLike.Value;
@@ -60,7 +59,7 @@ public class UsuarioService : IUsuarioService
         return MapToResponseDto(usuario);
     }
 
-    public async Task<bool> DeleteAsync(string id)
+    public async Task<bool> DeleteAsync(int id)
     {
         var usuario = await _unitOfWork.Usuarios.GetByIdAsync(id);
         if (usuario == null || !usuario.Activo) return false;

@@ -8,7 +8,7 @@ public class UsuarioUpdateDto
     public string Nombre { get; set; } = string.Empty;
 
     // Aquí podríamos permitir actualizar el perfil, IsLike, GiveLike, etc.
-    public string? IdPerfil { get; set; }
+    public int? IdPerfil { get; set; }
 
     public bool? IsLike { get; set; }
     

@@ -26,7 +26,7 @@ public class PerfilService : IPerfilService
         });
     }
 
-    public async Task<PerfilResponseDto?> GetByIdAsync(string id)
+    public async Task<PerfilResponseDto?> GetByIdAsync(int id)
     {
         var perfil = await _unitOfWork.Perfiles.GetByIdAsync(id);
         if (perfil == null) return null;
@@ -47,7 +47,6 @@ public class PerfilService : IPerfilService
 
         var perfil = new Perfil
         {
-            Id = Guid.NewGuid().ToString(),
             Nombre = dto.Nombre,
             CreatedAt = DateTime.UtcNow
         };
@@ -64,7 +63,7 @@ public class PerfilService : IPerfilService
         };
     }
 
-    public async Task<PerfilResponseDto> UpdateAsync(string id, PerfilUpdateDto dto)
+    public async Task<PerfilResponseDto> UpdateAsync(int id, PerfilUpdateDto dto)
     {
         var perfil = await _unitOfWork.Perfiles.GetByIdAsync(id);
         if (perfil == null)
@@ -88,7 +87,7 @@ public class PerfilService : IPerfilService
         };
     }
 
-    public async Task<bool> DeleteAsync(string id)
+    public async Task<bool> DeleteAsync(int id)
     {
         var perfil = await _unitOfWork.Perfiles.GetByIdAsync(id);
         if (perfil == null) return false;

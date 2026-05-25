@@ -7,8 +7,8 @@ namespace EventManagement.Domain.Interfaces;
 /// </summary>
 public interface IEventoImageRepository
 {
-    Task<IEnumerable<EventoImage>> GetByEventoIdAsync(string eventoId);
-    Task<EventoImage?> GetByIdAsync(string id);
+    Task<IEnumerable<EventoImage>> GetByEventoIdAsync(int eventoId);
+    Task<EventoImage?> GetByIdAsync(int id);
     Task AddAsync(EventoImage image);
     void Remove(EventoImage image);
 }

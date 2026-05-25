@@ -9,14 +9,14 @@ public class EventoVoteRepository : Repository<EventoVote>, IEventoVoteRepositor
 {
     public EventoVoteRepository(AppDbContext context) : base(context) { }
 
-    public async Task<EventoVote?> GetByEventoAndUsuarioAsync(string eventoId, string usuarioId)
+    public async Task<EventoVote?> GetByEventoAndUsuarioAsync(int eventoId, int usuarioId)
     {
-        return await _dbSet.FirstOrDefaultAsync(v => v.EventoId == eventoId && v.UsuarioId == usuarioId);
+        return await _dbSet.FirstOrDefaultAsync(v => v.EventoId.Equals(eventoId) && v.UsuarioId.Equals(usuarioId));
     }
 
-    public async Task<IEnumerable<EventoVote>> GetByEventoIdAsync(string eventoId)
+    public async Task<IEnumerable<EventoVote>> GetByEventoIdAsync(int eventoId)
     {
-        return await _dbSet.Where(v => v.EventoId == eventoId).ToListAsync();
+        return await _dbSet.Where(v => v.EventoId.Equals(eventoId)).ToListAsync();
     }
 
     public async Task RemoveAllAsync()

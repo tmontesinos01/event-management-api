@@ -4,9 +4,9 @@ $TOKEN = ""  # Se llenará tras el login
 function Invoke-Api {
     param($Method, $Path, $Body = $null, $Auth = $false)
     $headers = @{ "Content-Type" = "application/json" }
-    if ($Auth -and $TOKEN) { $headers["Authorization"] = "Bearer $TOKEN" }
+    if ($Auth -and $script:TOKEN) { $headers["Authorization"] = "Bearer $script:TOKEN" }
     try {
-        $params = @{ Uri = "$BASE$Path"; Method = $Method; Headers = $headers }
+        $params = @{ Uri = "$BASE$Path"; Method = $Method; Headers = $headers; UseBasicParsing = $true }
         if ($Body) { $params["Body"] = ($Body | ConvertTo-Json -Depth 5) }
         $r = Invoke-WebRequest @params -ErrorAction Stop
         Write-Host "  ✅ $Method $Path → $($r.StatusCode)" -ForegroundColor Green
@@ -106,12 +106,36 @@ Write-Host "`n====== USUARIOS ======" -ForegroundColor Cyan
 
 Write-Host "`n[GET] usuarios/perfil-actual (auth)"
 $me = Invoke-Api -Method GET -Path "/usuarios/perfil-actual" -Auth $true
-if ($me) { Write-Host "       Email: $($me.email)" }
+if ($me) { 
+    Write-Host "       Email: $($me.email)"
+    $userId = $me.id
+
+    Write-Host "`n[GET] usuarios/obtener/$userId (auth)"
+    Invoke-Api -Method GET -Path "/usuarios/obtener/$userId" -Auth $true
+
+    Write-Host "`n[PUT] usuarios/actualizar/$userId (auth)"
+    Invoke-Api -Method PUT -Path "/usuarios/actualizar/$userId" -Body @{ nombre = "Usuario Editado $(Get-Random)" } -Auth $true
+}
 
 Write-Host "`n====== PERFILES ======" -ForegroundColor Cyan
 
 Write-Host "`n[GET] perfiles/obtener-todos (auth)"
-Invoke-Api -Method GET -Path "/perfiles/obtener-todos" -Auth $true
+$perfiles = Invoke-Api -Method GET -Path "/perfiles/obtener-todos" -Auth $true
+
+Write-Host "`n[POST] perfiles/crear (auth)"
+$perfil = Invoke-Api -Method POST -Path "/perfiles/crear" -Body @{ nombre = "Perfil Test $(Get-Random)" } -Auth $true
+$perfilId = $perfil.id
+
+if ($perfilId) {
+    Write-Host "`n[GET] perfiles/obtener/$perfilId (auth)"
+    Invoke-Api -Method GET -Path "/perfiles/obtener/$perfilId" -Auth $true
+
+    Write-Host "`n[PUT] perfiles/actualizar/$perfilId (auth)"
+    Invoke-Api -Method PUT -Path "/perfiles/actualizar/$perfilId" -Body @{ nombre = "Perfil Editado" } -Auth $true
+
+    Write-Host "`n[DELETE] perfiles/eliminar/$perfilId (auth)"
+    Invoke-Api -Method DELETE -Path "/perfiles/eliminar/$perfilId" -Auth $true
+}
 
 Write-Host "`n====== RESUMEN ======" -ForegroundColor Cyan
 Write-Host "Prueba completa finalizada.`n" -ForegroundColor White

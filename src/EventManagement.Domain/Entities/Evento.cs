@@ -13,12 +13,10 @@ public class Evento : BaseEntity
 
     public string? Description { get; set; }
 
-    public string CreatedBy { get; set; } = string.Empty;
+    public int CreatedBy { get; set; }
+    public int CategoryId { get; set; }
 
-    public string CategoryId { get; set; } = string.Empty;
-
-    [System.ComponentModel.DataAnnotations.Schema.ForeignKey("Creator")]
-    public string? CreatorId { get; set; }
+    public int? CreatorId { get; set; }
 
     public double Latitude { get; set; }
 

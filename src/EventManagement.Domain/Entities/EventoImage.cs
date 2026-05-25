@@ -8,8 +8,7 @@ namespace EventManagement.Domain.Entities;
 /// </summary>
 public class EventoImage : BaseEntity
 {
-    public string EventoId { get; set; } = string.Empty;
-
+    public int EventoId { get; set; }
     public string Url { get; set; } = string.Empty;
 
     // Navegación

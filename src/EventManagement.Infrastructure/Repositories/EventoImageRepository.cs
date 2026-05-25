@@ -9,8 +9,8 @@ public class EventoImageRepository : Repository<EventoImage>, IEventoImageReposi
 {
     public EventoImageRepository(AppDbContext context) : base(context) { }
 
-    public async Task<IEnumerable<EventoImage>> GetByEventoIdAsync(string eventoId)
+    public async Task<IEnumerable<EventoImage>> GetByEventoIdAsync(int eventoId)
     {
-        return await _dbSet.Where(ei => ei.EventoId == eventoId).ToListAsync();
+        return await _dbSet.Where(ei => ei.EventoId.Equals(eventoId)).ToListAsync();
     }
 }

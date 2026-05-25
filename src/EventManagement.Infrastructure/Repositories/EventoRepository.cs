@@ -14,21 +14,21 @@ public class EventoRepository : Repository<Evento>, IEventoRepository
         return await _dbSet.Where(e => !e.IsDeleted).ToListAsync();
     }
 
-    public async Task<IEnumerable<Evento>> GetByCategoryAsync(string categoryId)
+    public async Task<IEnumerable<Evento>> GetByCategoryAsync(int categoryId)
     {
-        return await _dbSet.Where(e => e.CategoryId == categoryId && !e.IsDeleted).ToListAsync();
+        return await _dbSet.Where(e => e.CategoryId.Equals(categoryId) && !e.IsDeleted).ToListAsync();
     }
 
-    public async Task<IEnumerable<Evento>> GetByCreatorAsync(string usuarioId)
+    public async Task<IEnumerable<Evento>> GetByCreatorAsync(int usuarioId)
     {
-        return await _dbSet.Where(e => e.CreatedBy == usuarioId && !e.IsDeleted).ToListAsync();
+        return await _dbSet.Where(e => e.CreatedBy.Equals(usuarioId) && !e.IsDeleted).ToListAsync();
     }
 
-    public async Task<Evento?> GetByIdWithDetailsAsync(string id)
+    public async Task<Evento?> GetByIdWithDetailsAsync(int id)
     {
         return await _dbSet
             .Include(e => e.Category)
             .Include(e => e.Images)
-            .FirstOrDefaultAsync(e => e.Id == id && !e.IsDeleted);
+            .FirstOrDefaultAsync(e => e.Id.Equals(id) && !e.IsDeleted);
     }
 }

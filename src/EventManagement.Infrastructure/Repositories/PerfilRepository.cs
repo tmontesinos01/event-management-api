@@ -13,4 +13,8 @@ public class PerfilRepository : Repository<Perfil>, IPerfilRepository
     {
         return await _dbSet.AnyAsync(p => p.Nombre == nombre);
     }
+    public async Task<Perfil?> GetByNameAsync(string nombre)
+    {
+        return await _dbSet.FirstOrDefaultAsync(p => p.Nombre == nombre);
+    }
 }

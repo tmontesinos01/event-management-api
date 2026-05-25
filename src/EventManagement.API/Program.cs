@@ -4,17 +4,26 @@ using EventManagement.Infrastructure;
 using Microsoft.OpenApi.Models;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// --- Registrar servicios de cada capa (Clean Architecture) ---
+// --- Servicios Clean Architecture ---
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
 // --- Controllers ---
 builder.Services.AddControllers();
 
-// --- Swagger / OpenAPI con soporte para JWT ---
+
+// --- Routing en minúsculas ---
+builder.Services.AddRouting(options =>
+{
+    options.LowercaseUrls = true;
+    options.LowercaseQueryStrings = true;
+});
+// --- Swagger / OpenAPI ---
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
@@ -29,7 +38,7 @@ builder.Services.AddSwaggerGen(options =>
         }
     });
 
-    // Configurar autenticación JWT en Swagger UI
+    // JWT en Swagger
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Name = "Authorization",
@@ -69,58 +78,50 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// --- Crear tablas automáticamente si no existen (sin archivos de migración) ---
+// --- DEV ONLY middleware ---
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+}
+
+// --- DB auto create (ojo en producción real esto no es ideal) ---
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<EventManagement.Infrastructure.Data.AppDbContext>();
     db.Database.EnsureCreated();
 }
 
-// --- Middleware pipeline ---
-app.UseDeveloperExceptionPage();
-
-// Endpoint de diagnóstico: visita /swagger-diag para ver el error exacto de Swashbuckle
-app.MapGet("/swagger-diag", (IServiceProvider sp) =>
-{
-    try
-    {
-        var generator = sp.GetRequiredService<Swashbuckle.AspNetCore.Swagger.ISwaggerProvider>();
-        var doc = generator.GetSwagger("v1");
-        return Results.Ok(new { status = "OK", openapi = doc.Info.Version, title = doc.Info.Title, pathCount = doc.Paths.Count });
-    }
-    catch (Exception ex)
-    {
-        return Results.Ok(new { status = "ERROR", message = ex.Message, stackTrace = ex.StackTrace, inner = ex.InnerException?.Message });
-    }
-});
-
-// Swagger habilitado en todos los entornos
+// --- Swagger (ACTIVO EN TODOS LOS ENTORNOS) ---
 app.UseSwagger();
 app.UseSwaggerUI(options =>
 {
-    options.SwaggerEndpoint("swagger/v1/swagger.json", "Event Management API v1");
-    options.RoutePrefix = string.Empty; // Swagger en la raíz (/)
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Event Management API v1");
+
+    // Swagger en la raíz del sitio:
+    // http://tu-ip:5000/
+    options.RoutePrefix = "swagger";
 });
 
+// --- Middleware pipeline ---
 app.UseCors("AllowAll");
 
-// --- Archivos estáticos para uploads ---
+app.UseAuthentication();
+app.UseAuthorization();
+
+// --- Archivos estáticos (uploads) ---
 var uploadPath = builder.Configuration.GetValue<string>("FileStorage:UploadPath");
+
 if (!string.IsNullOrEmpty(uploadPath))
 {
     if (!Directory.Exists(uploadPath))
-    {
         Directory.CreateDirectory(uploadPath);
-    }
+
     app.UseStaticFiles(new StaticFileOptions
     {
         FileProvider = new PhysicalFileProvider(uploadPath),
         RequestPath = "/uploads"
     });
 }
-
-app.UseAuthentication();
-app.UseAuthorization();
 
 app.MapControllers();
 

@@ -32,22 +32,19 @@ public class AuthService : IAuthService
         // Validar que el email no esté registrado
         if (await _unitOfWork.Usuarios.ExistsByEmailAsync(request.Email))
             throw AppException.Conflict($"El email '{request.Email}' ya está registrado.");
-
+        var perfil = await _unitOfWork.Perfiles.GetByNameAsync("Usuario");
         var user = new Usuario
         {
-            Id = Guid.NewGuid().ToString(),
             Nombre = request.FullName,
             Email = request.Email.ToLowerInvariant(),
             Password = _passwordHasher.Hash(request.Password),
-            IdPerfil = "User", // Aquí habría que asignar un Perfil real si es relación foránea
-            PerfilId = "User", // Satisfy the database foreign key constraint
+            IdPerfil = perfil.Id, // Aquí habría que asignar un Perfil real si es relación foránea
             CreatedAt = DateTime.UtcNow,
             Activo = true
         };
 
         await _unitOfWork.Usuarios.AddAsync(user);
         await _unitOfWork.SaveChangesAsync();
-
         var token = _jwtTokenService.GenerateToken(user);
 
         return new AuthResponse
@@ -55,7 +52,7 @@ public class AuthService : IAuthService
             Token = token,
             Email = user.Email,
             FullName = user.Nombre,
-            Role = user.IdPerfil,
+            Role = perfil.Nombre,
             ExpiresAt = DateTime.UtcNow.AddHours(24)
         };
     }
@@ -72,14 +69,14 @@ public class AuthService : IAuthService
         if (!user.Activo)
             throw AppException.Unauthorized("La cuenta está desactivada.");
 
-        var token = _jwtTokenService.GenerateToken(user);
-
+        var token  = _jwtTokenService.GenerateToken(user);
+        var perfil = await _unitOfWork.Perfiles.GetByIdAsync(user.IdPerfil);
         return new AuthResponse
         {
-            Token = token,
-            Email = user.Email,
-            FullName = user.Nombre,
-            Role = user.IdPerfil,
+            Token     = token,
+            Email     = user.Email,
+            FullName  = user.Nombre,
+            Role      = perfil.Nombre,
             ExpiresAt = DateTime.UtcNow.AddHours(24)
         };
     }

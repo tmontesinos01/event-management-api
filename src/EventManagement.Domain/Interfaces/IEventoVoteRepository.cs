@@ -7,9 +7,9 @@ namespace EventManagement.Domain.Interfaces;
 /// </summary>
 public interface IEventoVoteRepository
 {
-    Task<EventoVote?> GetByIdAsync(string id);
-    Task<EventoVote?> GetByEventoAndUsuarioAsync(string eventoId, string usuarioId);
-    Task<IEnumerable<EventoVote>> GetByEventoIdAsync(string eventoId);
+    Task<EventoVote?> GetByIdAsync(int id);
+    Task<EventoVote?> GetByEventoAndUsuarioAsync(int eventoId, int usuarioId);
+    Task<IEnumerable<EventoVote>> GetByEventoIdAsync(int eventoId);
     Task AddAsync(EventoVote vote);
     void Update(EventoVote vote);
     void Remove(EventoVote vote);
