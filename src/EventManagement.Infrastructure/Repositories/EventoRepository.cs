@@ -11,7 +11,10 @@ public class EventoRepository : Repository<Evento>, IEventoRepository
 
     public async Task<IEnumerable<Evento>> GetActiveEventosAsync()
     {
-        return await _dbSet.Where(e => !e.IsDeleted).ToListAsync();
+        return await _dbSet
+            .Include(evento => evento.Images)
+            .Where(evento => !evento.IsDeleted)
+            .ToListAsync();
     }
 
     public async Task<IEnumerable<Evento>> GetByCategoryAsync(int categoryId)
@@ -30,5 +33,19 @@ public class EventoRepository : Repository<Evento>, IEventoRepository
             .Include(e => e.Category)
             .Include(e => e.Images)
             .FirstOrDefaultAsync(e => e.Id.Equals(id) && !e.IsDeleted);
+    }
+
+    public Task<Evento?> GetByIdForUpdateAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return _dbSet
+            .FromSqlInterpolated($"SELECT * FROM `Eventos` WHERE `Id` = {id} FOR UPDATE")
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<IEnumerable<Evento>> GetAllForUpdateAsync(CancellationToken cancellationToken = default)
+    {
+        return await _dbSet
+            .FromSqlRaw("SELECT * FROM `Eventos` FOR UPDATE")
+            .ToListAsync(cancellationToken);
     }
 }

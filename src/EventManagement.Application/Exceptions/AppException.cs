@@ -16,9 +16,15 @@ public class AppException : Exception
     public static AppException NotFound(string entity, Guid id)
         => new($"{entity} con Id '{id}' no fue encontrado.", 404);
 
+    public static AppException NotFound(string entity, int id)
+        => new($"{entity} con Id '{id}' no fue encontrado.", 404);
+
     public static AppException Conflict(string message)
         => new(message, 409);
 
     public static AppException Unauthorized(string message = "Credenciales inválidas.")
         => new(message, 401);
+
+    public static AppException Forbidden(string message = "No tienes permisos para realizar esta operación.")
+        => new(message, 403);
 }

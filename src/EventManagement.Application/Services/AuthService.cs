@@ -31,8 +31,9 @@ public class AuthService : IAuthService
     {
         // Validar que el email no esté registrado
         if (await _unitOfWork.Usuarios.ExistsByEmailAsync(request.Email))
-            throw AppException.Conflict($"El email '{request.Email}' ya está registrado.");
-        var perfil = await _unitOfWork.Perfiles.GetByNameAsync("Usuario");
+            throw AppException.Conflict("Ya existe una cuenta con ese email.");
+        var perfil = await _unitOfWork.Perfiles.GetByNameAsync("Usuario")
+            ?? throw new InvalidOperationException("El perfil base no está inicializado. Aplique las migraciones de la base de datos.");
         var user = new Usuario
         {
             Nombre = request.FullName,
@@ -45,15 +46,16 @@ public class AuthService : IAuthService
 
         await _unitOfWork.Usuarios.AddAsync(user);
         await _unitOfWork.SaveChangesAsync();
+        user.Perfil = perfil;
         var token = _jwtTokenService.GenerateToken(user);
 
         return new AuthResponse
         {
-            Token = token,
+            Token = token.Value,
             Email = user.Email,
             FullName = user.Nombre,
             Role = perfil.Nombre,
-            ExpiresAt = DateTime.UtcNow.AddHours(24)
+            ExpiresAt = token.ExpiresAt
         };
     }
 
@@ -69,15 +71,17 @@ public class AuthService : IAuthService
         if (!user.Activo)
             throw AppException.Unauthorized("La cuenta está desactivada.");
 
-        var token  = _jwtTokenService.GenerateToken(user);
-        var perfil = await _unitOfWork.Perfiles.GetByIdAsync(user.IdPerfil);
+        var perfil = user.Perfil;
+        if (perfil == null)
+            throw AppException.Unauthorized("La cuenta no tiene un perfil válido.");
+        var token = _jwtTokenService.GenerateToken(user);
         return new AuthResponse
         {
-            Token     = token,
+            Token     = token.Value,
             Email     = user.Email,
             FullName  = user.Nombre,
             Role      = perfil.Nombre,
-            ExpiresAt = DateTime.UtcNow.AddHours(24)
+            ExpiresAt = token.ExpiresAt
         };
     }
 }

@@ -32,7 +32,7 @@ Write-Host "`n[POST] auth/login"
 $login = Invoke-Api -Method POST -Path "/auth/login" -Body @{ email = $user.email; password = $user.password }
 if ($login) {
     $script:TOKEN = $login.token
-    Write-Host "       Token: $($TOKEN.Substring(0,30))..." -ForegroundColor Yellow
+    Write-Host "       Sesión iniciada correctamente." -ForegroundColor Green
 }
 
 Write-Host "`n====== CATEGORIAS ======" -ForegroundColor Cyan
@@ -41,7 +41,7 @@ Write-Host "`n[GET] categorias/obtener-todos (anon)"
 $cats = Invoke-Api -Method GET -Path "/categorias/obtener-todos"
 
 Write-Host "`n[POST] categorias/crear (auth)"
-$cat = Invoke-Api -Method POST -Path "/categorias/crear" -Body @{ name = "Cultura $(Get-Random)" } -Auth $true
+$cat = Invoke-Api -Method POST -Path "/categorias/crear" -Body @{ nombre = "Cultura $(Get-Random)" } -Auth $true
 $catId = $cat.id
 
 if ($catId) {
@@ -49,7 +49,7 @@ if ($catId) {
     Invoke-Api -Method GET -Path "/categorias/obtener/$catId"
 
     Write-Host "`n[PUT] categorias/actualizar/$catId (auth)"
-    Invoke-Api -Method PUT -Path "/categorias/actualizar/$catId" -Body @{ name = "Cultura Editada" } -Auth $true
+    Invoke-Api -Method PUT -Path "/categorias/actualizar/$catId" -Body @{ nombre = "Cultura Editada" } -Auth $true
 
     Write-Host "`n[DELETE] categorias/eliminar/$catId (auth)"
     Invoke-Api -Method DELETE -Path "/categorias/eliminar/$catId" -Auth $true
@@ -58,7 +58,7 @@ if ($catId) {
 Write-Host "`n====== EVENTOS ======" -ForegroundColor Cyan
 
 # Necesitamos una categoría para crear un evento
-$cat2 = Invoke-Api -Method POST -Path "/categorias/crear" -Body @{ name = "Deportes $(Get-Random)" } -Auth $true
+$cat2 = Invoke-Api -Method POST -Path "/categorias/crear" -Body @{ nombre = "Deportes $(Get-Random)" } -Auth $true
 $catId2 = $cat2.id
 
 Write-Host "`n[GET] eventos/obtener-todos (anon)"
@@ -106,8 +106,7 @@ Write-Host "`n====== USUARIOS ======" -ForegroundColor Cyan
 
 Write-Host "`n[GET] usuarios/perfil-actual (auth)"
 $me = Invoke-Api -Method GET -Path "/usuarios/perfil-actual" -Auth $true
-if ($me) { 
-    Write-Host "       Email: $($me.email)"
+if ($me) {
     $userId = $me.id
 
     Write-Host "`n[GET] usuarios/obtener/$userId (auth)"

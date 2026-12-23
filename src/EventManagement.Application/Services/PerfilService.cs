@@ -2,6 +2,7 @@ using EventManagement.Application.DTOs.Perfiles;
 using EventManagement.Application.Interfaces;
 using EventManagement.Domain.Entities;
 using EventManagement.Domain.Interfaces;
+using EventManagement.Application.Exceptions;
 
 namespace EventManagement.Application.Services;
 
@@ -42,8 +43,11 @@ public class PerfilService : IPerfilService
 
     public async Task<PerfilResponseDto> CreateAsync(PerfilCreateDto dto)
     {
+        if (IsReserved(dto.Nombre))
+            throw AppException.Conflict("El nombre está reservado para un perfil del sistema.");
+
         if (await _unitOfWork.Perfiles.ExistsByNombreAsync(dto.Nombre))
-            throw new Exception("Ya existe un perfil con este nombre.");
+            throw AppException.Conflict("Ya existe un perfil con este nombre.");
 
         var perfil = new Perfil
         {
@@ -67,10 +71,13 @@ public class PerfilService : IPerfilService
     {
         var perfil = await _unitOfWork.Perfiles.GetByIdAsync(id);
         if (perfil == null)
-            throw new Exception("Perfil no encontrado.");
+            throw AppException.NotFound("Perfil", id);
+
+        if (IsReserved(perfil.Nombre) || IsReserved(dto.Nombre))
+            throw AppException.Conflict("Los perfiles del sistema no se pueden renombrar ni usar como nombre nuevo.");
 
         if (perfil.Nombre != dto.Nombre && await _unitOfWork.Perfiles.ExistsByNombreAsync(dto.Nombre))
-            throw new Exception("Ya existe otro perfil con este nombre.");
+            throw AppException.Conflict("Ya existe otro perfil con este nombre.");
 
         perfil.Nombre = dto.Nombre;
         perfil.UpdatedAt = DateTime.UtcNow;
@@ -92,9 +99,19 @@ public class PerfilService : IPerfilService
         var perfil = await _unitOfWork.Perfiles.GetByIdAsync(id);
         if (perfil == null) return false;
 
+        if (IsReserved(perfil.Nombre))
+            throw AppException.Conflict("Los perfiles del sistema no se pueden eliminar.");
+
+        if (await _unitOfWork.Usuarios.CountByPerfilAsync(id) > 0)
+            throw AppException.Conflict("No se puede eliminar un perfil que tenga usuarios asignados.");
+
         _unitOfWork.Perfiles.Remove(perfil);
         await _unitOfWork.SaveChangesAsync();
 
         return true;
     }
+
+    private static bool IsReserved(string name)
+        => string.Equals(name, "Admin", StringComparison.OrdinalIgnoreCase) ||
+           string.Equals(name, "Usuario", StringComparison.OrdinalIgnoreCase);
 }

@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using EventManagement.Application.Exceptions;
+using Microsoft.EntityFrameworkCore;
+using MySql.Data.MySqlClient;
 
 namespace EventManagement.API.Middleware;
 
@@ -27,14 +29,20 @@ public class ExceptionHandlingMiddleware
         }
         catch (AppException ex)
         {
-            // Errores de negocio controlados
-            _logger.LogWarning(ex, "Error de aplicación: {Message}", ex.Message);
+            _logger.LogWarning("Request rejected with status {StatusCode}; trace {TraceId}",
+                ex.StatusCode, context.TraceIdentifier);
             await HandleExceptionAsync(context, ex.StatusCode, ex.Message);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1062 })
+        {
+            _logger.LogWarning("Unique constraint rejected a write; trace {TraceId}", context.TraceIdentifier);
+            await HandleExceptionAsync(context, (int)HttpStatusCode.Conflict,
+                "Ya existe un registro con los mismos datos únicos.");
         }
         catch (Exception ex)
         {
-            // Errores no controlados (500)
-            _logger.LogError(ex, "Error no controlado: {Message}", ex.Message);
+            _logger.LogError("Unhandled exception type {ExceptionType}; trace {TraceId}",
+                ex.GetType().Name, context.TraceIdentifier);
             await HandleExceptionAsync(context, (int)HttpStatusCode.InternalServerError,
                 "Ocurrió un error interno en el servidor.");
         }
@@ -42,6 +50,9 @@ public class ExceptionHandlingMiddleware
 
     private static async Task HandleExceptionAsync(HttpContext context, int statusCode, string message)
     {
+        if (context.Response.HasStarted)
+            return;
+
         context.Response.ContentType = "application/json";
         context.Response.StatusCode = statusCode;
 

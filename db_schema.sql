@@ -1,4 +1,7 @@
-﻿ALTER DATABASE CHARACTER SET utf8mb4;
+﻿-- OBSOLETO: este esquema histórico no coincide con el modelo actual.
+-- Use database/schema.sql generado desde las migraciones EF revisadas.
+
+ALTER DATABASE CHARACTER SET utf8mb4;
 
 
 CREATE TABLE `Categorias` (
@@ -100,5 +103,4 @@ CREATE INDEX `IX_EventoVotes_UsuarioId` ON `EventoVotes` (`UsuarioId`);
 
 
 CREATE INDEX `IX_Usuarios_PerfilId` ON `Usuarios` (`PerfilId`);
-
 

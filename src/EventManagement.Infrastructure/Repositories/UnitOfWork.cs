@@ -1,5 +1,6 @@
 using EventManagement.Domain.Interfaces;
 using EventManagement.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace EventManagement.Infrastructure.Repositories;
 
@@ -34,6 +35,19 @@ public class UnitOfWork : IUnitOfWork
     public async Task<int> SaveChangesAsync()
     {
         return await _context.SaveChangesAsync();
+    }
+
+    public async Task ExecuteInTransactionAsync(Func<Task> operation, CancellationToken cancellationToken = default)
+    {
+        var strategy = _context.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            _context.ChangeTracker.Clear();
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            await operation();
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        });
     }
 
     public void Dispose()

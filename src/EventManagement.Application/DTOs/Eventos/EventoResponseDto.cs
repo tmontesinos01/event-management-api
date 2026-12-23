@@ -26,4 +26,5 @@ public class EventoResponseDto
 
     // Opcional: Para devolver URLs de imágenes si existen
     public List<string> ImageUrls { get; set; } = new List<string>();
+    public List<string> AudioUrls { get; set; } = new();
 }

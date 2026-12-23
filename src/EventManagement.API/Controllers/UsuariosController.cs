@@ -31,9 +31,8 @@ public class UsuariosController : ControllerBase
     {
         // Validación de permisos: un usuario normal solo debería poder ver su propio perfil
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        // Podríamos comprobar roles aquí. Por ahora, asumimos que puede ver cualquier perfil activo o solo el suyo.
-        // Omitiendo regla estricta para simplicidad, pero idealmente:
-        // if (currentUserId != id && !User.IsInRole("Admin")) return Forbid();
+        if (!int.TryParse(currentUserId, out var actorId)) return Unauthorized();
+        if (actorId != id && !User.IsInRole("Admin")) return Forbid();
 
         var usuario = await _usuarioService.GetByIdAsync(id);
         if (usuario == null) return NotFound(new { Message = "Usuario no encontrado." });
@@ -61,18 +60,13 @@ public class UsuariosController : ControllerBase
         var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         
         // Solo el propio usuario o un admin puede editar
-        if (int.Parse(currentUserId) != id && !User.IsInRole("Admin")) 
+        if (!int.TryParse(currentUserId, out var actorId)) return Unauthorized();
+        var isAdmin = User.IsInRole("Admin");
+        if (actorId != id && !isAdmin)
             return Forbid();
 
-        try
-        {
-            var result = await _usuarioService.UpdateAsync(id, dto);
-            return Ok(result);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { Message = ex.Message });
-        }
+        var result = await _usuarioService.UpdateAsync(id, dto, actorId, isAdmin);
+        return Ok(result);
     }
 
     [HttpDelete("eliminar/{id}")]

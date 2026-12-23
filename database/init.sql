@@ -2,6 +2,8 @@
 -- Event Management API — Esquema de Base de Datos MySQL
 -- Actualizado: 2026-05-25
 -- Motor: InnoDB | Charset: utf8mb4 | Collation: utf8mb4_unicode_ci
+-- OBSOLETO: use database/schema.sql generado desde las migraciones EF revisadas.
+-- Este archivo conserva el esquema histórico y no debe aplicarse a bases nuevas.
 -- ============================================================
 
 -- Crear la base de datos si no existe

@@ -2,6 +2,7 @@ using EventManagement.Application.DTOs.Eventos;
 using EventManagement.Application.Interfaces;
 using EventManagement.Domain.Entities;
 using EventManagement.Domain.Interfaces;
+using EventManagement.Application.Exceptions;
 
 namespace EventManagement.Application.Services;
 
@@ -44,7 +45,7 @@ public class EventoService : IEventoService
         // Validar si la categoría existe y no está eliminada
         var categoria = await _unitOfWork.Categorias.GetByIdAsync(dto.CategoryId);
         if (categoria == null || categoria.IsDeleted)
-            throw new Exception("Categoría no válida o eliminada.");
+            throw AppException.NotFound("Categoría", dto.CategoryId);
 
         var evento = new Evento
         {
@@ -52,7 +53,6 @@ public class EventoService : IEventoService
             Description = dto.Description,
             CategoryId = dto.CategoryId,
             CreatedBy = usuarioId,
-            CreatorId = usuarioId,
             Latitude = dto.Latitude,
             Longitude = dto.Longitude,
             Address = dto.Address,
@@ -70,18 +70,18 @@ public class EventoService : IEventoService
         return MapToResponseDto(evento);
     }
 
-    public async Task<EventoResponseDto> UpdateAsync(int id, EventoUpdateDto dto, int usuarioId)
+    public async Task<EventoResponseDto> UpdateAsync(int id, EventoUpdateDto dto, int usuarioId, bool isAdmin)
     {
         var evento = await _unitOfWork.Eventos.GetByIdAsync(id);
         if (evento == null || evento.IsDeleted)
-            throw new Exception("Evento no encontrado.");
+            throw AppException.NotFound("Evento", id);
 
-        // (Opcional) Validar permisos si solo el creador o un admin puede editar
-        // if (evento.CreatedBy != usuarioId) throw new UnauthorizedAccessException("Solo el creador puede editar este evento.");
+        if (evento.CreatedBy != usuarioId && !isAdmin)
+            throw AppException.Forbidden("Solo el propietario o un administrador puede modificar este evento.");
 
         var categoria = await _unitOfWork.Categorias.GetByIdAsync(dto.CategoryId);
         if (categoria == null || categoria.IsDeleted)
-            throw new Exception("Categoría no válida o eliminada.");
+            throw AppException.NotFound("Categoría", dto.CategoryId);
 
         evento.Title = dto.Title;
         evento.Description = dto.Description;
@@ -99,10 +99,12 @@ public class EventoService : IEventoService
         return MapToResponseDto(evento);
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, int usuarioId, bool isAdmin)
     {
         var evento = await _unitOfWork.Eventos.GetByIdAsync(id);
         if (evento == null || evento.IsDeleted) return false;
+        if (evento.CreatedBy != usuarioId && !isAdmin)
+            throw AppException.Forbidden("Solo el propietario o un administrador puede eliminar este evento.");
 
         // Soft delete
         evento.IsDeleted = true;
@@ -132,7 +134,8 @@ public class EventoService : IEventoService
             Dislikes = evento.Dislikes,
             CreatedAt = evento.CreatedAt,
             UpdatedAt = evento.UpdatedAt,
-            ImageUrls = evento.Images?.Select(i => i.Url).ToList() ?? new List<string>()
+            ImageUrls = evento.Images?.Where(i => i.MediaKind == "image").Select(i => i.Url).ToList() ?? new List<string>(),
+            AudioUrls = evento.Images?.Where(i => i.MediaKind == "audio").Select(i => i.Url).ToList() ?? new()
         };
     }
 }

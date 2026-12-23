@@ -1,6 +1,7 @@
 using EventManagement.Application.Interfaces;
 using EventManagement.Domain.Entities;
 using EventManagement.Domain.Interfaces;
+using EventManagement.Application.Exceptions;
 
 namespace EventManagement.Application.Services;
 
@@ -25,90 +26,59 @@ public class EventoVoteService : IEventoVoteService
 
     private async Task<bool> ProcessVoteAsync(int eventoId, int usuarioId, VoteType newVoteType)
     {
-        var evento = await _unitOfWork.Eventos.GetByIdAsync(eventoId);
-        if (evento == null || evento.IsDeleted)
-            throw new Exception("Evento no encontrado o no disponible.");
-
-        var existingVote = await _unitOfWork.EventoVotes.GetByEventoAndUsuarioAsync(eventoId, usuarioId);
-
-        if (existingVote != null)
+        await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
-            // Idempotencia: si ya tiene el mismo voto, no hacemos nada
-            if (existingVote.Type == newVoteType)
-                return true;
+            var evento = await _unitOfWork.Eventos.GetByIdForUpdateAsync(eventoId);
+            if (evento == null || evento.IsDeleted)
+                throw AppException.NotFound("Evento", eventoId);
 
-            // Cambiar el tipo de voto: revertir el anterior y sumar al nuevo
-            if (existingVote.Type == VoteType.Like)
+            var eventVotes = (await _unitOfWork.EventoVotes.GetByEventoIdAsync(eventoId)).ToList();
+            var existingVote = eventVotes.FirstOrDefault(vote => vote.UsuarioId == usuarioId);
+            if (existingVote != null)
             {
-                evento.Likes--;
-                evento.Dislikes++;
+                if (existingVote.Type != newVoteType)
+                {
+                    existingVote.Type = newVoteType;
+                    existingVote.UpdatedAt = DateTime.UtcNow;
+                    _unitOfWork.EventoVotes.Update(existingVote);
+                }
             }
             else
             {
-                evento.Dislikes--;
-                evento.Likes++;
+                var vote = new EventoVote
+                {
+                    EventoId = eventoId,
+                    UsuarioId = usuarioId,
+                    Type = newVoteType,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _unitOfWork.EventoVotes.AddAsync(vote);
+                eventVotes.Add(vote);
             }
 
-            existingVote.Type = newVoteType;
-            existingVote.UpdatedAt = DateTime.UtcNow;
-            
-            _unitOfWork.EventoVotes.Update(existingVote);
-        }
-        else
-        {
-            // Crear nuevo voto
-            var vote = new EventoVote
-            {
-                EventoId = eventoId,
-                UsuarioId = usuarioId,
-                Type = newVoteType,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            if (newVoteType == VoteType.Like)
-                evento.Likes++;
-            else
-                evento.Dislikes++;
-
-            await _unitOfWork.EventoVotes.AddAsync(vote);
-        }
-
-        // Guardamos el evento actualizado y el voto nuevo/modificado en la misma transacción
-        _unitOfWork.Eventos.Update(evento);
-        await _unitOfWork.SaveChangesAsync();
+            evento.Likes = eventVotes.Count(vote => vote.Type == VoteType.Like);
+            evento.Dislikes = eventVotes.Count(vote => vote.Type == VoteType.Dislike);
+            _unitOfWork.Eventos.Update(evento);
+        });
 
         return true;
     }
 
     public async Task<bool> ResetAllVotesAsync()
     {
-        // 1. Eliminar todos los votos de la base de datos de forma rápida (si está disponible)
-        await _unitOfWork.EventoVotes.RemoveAllAsync();
-
-        // 2. Poner a 0 los contadores de todos los eventos
-        var todosLosEventos = await _unitOfWork.Eventos.GetAllAsync();
-        foreach (var evt in todosLosEventos)
+        await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
-            if (evt.Likes > 0 || evt.Dislikes > 0)
+            var todosLosEventos = await _unitOfWork.Eventos.GetAllForUpdateAsync();
+            await _unitOfWork.EventoVotes.RemoveAllAsync();
+            foreach (var evt in todosLosEventos)
             {
                 evt.Likes = 0;
                 evt.Dislikes = 0;
                 _unitOfWork.Eventos.Update(evt);
             }
-        }
-
-        await _unitOfWork.SaveChangesAsync();
+        });
 
         return true;
     }
 
-    public Task<bool> VoteLikeAsync(string eventoId, string usuarioId)
-    {
-        throw new NotImplementedException();
-    }
-
-    public Task<bool> VoteDislikeAsync(string eventoId, string usuarioId)
-    {
-        throw new NotImplementedException();
-    }
 }

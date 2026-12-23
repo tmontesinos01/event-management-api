@@ -15,4 +15,5 @@ public interface IUnitOfWork : IDisposable
     IEventoVoteRepository EventoVotes { get; }
 
     Task<int> SaveChangesAsync();
+    Task ExecuteInTransactionAsync(Func<Task> operation, CancellationToken cancellationToken = default);
 }

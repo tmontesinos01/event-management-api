@@ -1,4 +1,5 @@
 using EventManagement.Domain.Entities;
+using EventManagement.Application.DTOs.Auth;
 
 namespace EventManagement.Application.Interfaces;
 
@@ -8,5 +9,5 @@ namespace EventManagement.Application.Interfaces;
 /// </summary>
 public interface IJwtTokenService
 {
-    string GenerateToken(Usuario user);
+    GeneratedToken GenerateToken(Usuario user);
 }

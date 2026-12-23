@@ -14,11 +14,21 @@ public class UsuarioRepository : Repository<Usuario>, IUsuarioRepository
 
     public async Task<Usuario?> GetByEmailAsync(string email)
     {
-        return await _dbSet.FirstOrDefaultAsync(u => u.Email == email && u.Activo);
+        return await _dbSet.Include(u => u.Perfil).FirstOrDefaultAsync(u => u.Email == email && u.Activo);
     }
 
     public async Task<bool> ExistsByEmailAsync(string email)
     {
         return await _dbSet.AnyAsync(u => u.Email == email);
+    }
+
+    public Task<int> CountByPerfilAsync(int perfilId)
+    {
+        return _dbSet.CountAsync(u => u.IdPerfil == perfilId);
+    }
+
+    public Task<int> CountActiveByPerfilAsync(int perfilId)
+    {
+        return _dbSet.CountAsync(u => u.IdPerfil == perfilId && u.Activo);
     }
 }

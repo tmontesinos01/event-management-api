@@ -4,6 +4,10 @@ using EventManagement.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using EventManagement.API.DTOs;
+using EventManagement.API.Services;
+using EventManagement.Infrastructure.Settings;
+using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EventManagement.API.Controllers;
 
@@ -55,15 +59,9 @@ public class EventosController : ControllerBase
         var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(usuarioId)) return Unauthorized();
 
-        try
-        {
-            var result = await _eventoService.CreateAsync(dto, int.Parse(usuarioId));
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { Message = ex.Message });
-        }
+        if (!int.TryParse(usuarioId, out var actorId)) return Unauthorized();
+        var result = await _eventoService.CreateAsync(dto, actorId);
+        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
     [HttpPut("actualizar/{id}")]
@@ -74,82 +72,69 @@ public class EventosController : ControllerBase
         var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(usuarioId)) return Unauthorized();
 
-        try
-        {
-            var result = await _eventoService.UpdateAsync(id, dto, int.Parse(usuarioId));
-            return Ok(result);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { Message = ex.Message });
-        }
+        if (!int.TryParse(usuarioId, out var actorId)) return Unauthorized();
+        var result = await _eventoService.UpdateAsync(id, dto, actorId, User.IsInRole("Admin"));
+        return Ok(result);
     }
 
     [HttpDelete("eliminar/{id}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var result = await _eventoService.DeleteAsync(id);
+        var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(usuarioId, out var actorId)) return Unauthorized();
+
+        var result = await _eventoService.DeleteAsync(id, actorId, User.IsInRole("Admin"));
         if (!result) return NotFound(new { Message = "Evento no encontrado." });
 
         return Ok(new { Message = "Evento eliminado con éxito." });
     }
 
     [HttpPost("{id}/like")]
-    public async Task<IActionResult> Like(string id)
+    public async Task<IActionResult> Like(int id)
     {
         var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(usuarioId)) return Unauthorized();
 
-        try
-        {
-            await _eventoVoteService.VoteLikeAsync(id, usuarioId);
-            return Ok(new { Message = "Voto Me Gusta registrado exitosamente." });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { Message = ex.Message });
-        }
+        if (!int.TryParse(usuarioId, out var actorId)) return Unauthorized();
+        await _eventoVoteService.VoteLikeAsync(id, actorId);
+        return Ok(new { Message = "Voto Me Gusta registrado exitosamente." });
     }
 
     [HttpPost("{id}/dislike")]
-    public async Task<IActionResult> Dislike(string id)
+    public async Task<IActionResult> Dislike(int id)
     {
         var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(usuarioId)) return Unauthorized();
 
-        try
-        {
-            await _eventoVoteService.VoteDislikeAsync(id, usuarioId);
-            return Ok(new { Message = "Voto No Me Gusta registrado exitosamente." });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { Message = ex.Message });
-        }
+        if (!int.TryParse(usuarioId, out var actorId)) return Unauthorized();
+        await _eventoVoteService.VoteDislikeAsync(id, actorId);
+        return Ok(new { Message = "Voto No Me Gusta registrado exitosamente." });
     }
 
     [HttpPost("reset-votes")]
     [Authorize(Roles = "Admin")] // Funcionalidad administrativa
     public async Task<IActionResult> ResetVotes()
     {
-        try
-        {
-            await _eventoVoteService.ResetAllVotesAsync();
-            return Ok(new { Message = "Todos los votos han sido reiniciados a cero." });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { Message = ex.Message });
-        }
+        await _eventoVoteService.ResetAllVotesAsync();
+        return Ok(new { Message = "Todos los votos han sido reiniciados a cero." });
     }
     [HttpPost("{id}/upload-image")]
+    [HttpPost("{id}/upload-media")]
+    [EnableRateLimiting("Upload")]
     [Consumes("multipart/form-data")]
-    public async Task<IActionResult> UploadImage(int id, [FromForm] UploadImageRequest request, [FromServices] IFileStorageService fileStorageService, [FromServices] EventManagement.Domain.Interfaces.IUnitOfWork unitOfWork)
+    public async Task<IActionResult> UploadImage(
+        int id,
+        [FromForm] UploadImageRequest request,
+        [FromServices] IFileStorageService fileStorageService,
+        [FromServices] EventManagement.Domain.Interfaces.IUnitOfWork unitOfWork,
+        [FromServices] IOptions<FileStorageSettings> fileStorageSettings)
     {
         if (request == null || request.File == null || request.File.Length == 0)
         {
             return BadRequest(new { Message = "El archivo es requerido y no puede estar vacío." });
         }
+        if (request.File.Length > fileStorageSettings.Value.MaxFileSizeBytes)
+            return StatusCode(StatusCodes.Status413PayloadTooLarge, new { Message = "El archivo excede el tamaño máximo permitido." });
 
         var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(usuarioId)) return Unauthorized();
@@ -157,32 +142,59 @@ public class EventosController : ControllerBase
         var evento = await _eventoService.GetByIdAsync(id);
         if (evento == null) return NotFound(new { Message = "Evento no encontrado." });
 
-        if (evento.CreatedBy != Convert.ToInt32(usuarioId)) return Forbid(); // Solo el creador puede subir imagenes
+        if (evento.CreatedBy != Convert.ToInt32(usuarioId) && !User.IsInRole("Admin")) return Forbid();
 
+        ValidatedMedia media;
+        await using var stream = request.File.OpenReadStream();
         try
         {
-            using var stream = request.File.OpenReadStream();
-            var imageUrl = await fileStorageService.SaveFileAsync(stream, request.File.FileName);
-            
+            media = await MediaFileValidator.ValidateAsync(
+                stream,
+                request.File.ContentType,
+                fileStorageSettings.Value.MaxFileSizeBytes,
+                HttpContext.RequestAborted);
+        }
+        catch (ArgumentException)
+        {
+            return BadRequest(new { Message = "El contenido o tipo del archivo no está permitido." });
+        }
+
+        stream.Position = 0;
+        EventManagement.Application.DTOs.StoredFile? storedFile = null;
+        try
+        {
+            storedFile = await fileStorageService.SaveFileAsync(
+                stream,
+                request.File.FileName,
+                media.ContentType,
+                HttpContext.RequestAborted);
             var eventoImage = new EventManagement.Domain.Entities.EventoImage
             {
                 EventoId = id,
-                Url = imageUrl,
+                Url = storedFile.Url,
+                MediaKind = media.Kind,
                 CreatedAt = DateTime.UtcNow
             };
 
             await unitOfWork.EventoImages.AddAsync(eventoImage);
             await unitOfWork.SaveChangesAsync();
 
-            return Ok(new { Url = imageUrl, Message = "Imagen subida exitosamente." });
+            return Ok(new { Url = storedFile.Url, MediaType = media.Kind, Message = "Archivo subido exitosamente." });
         }
-        catch (ArgumentException ex)
+        catch
         {
-            return BadRequest(new { Message = ex.Message });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, new { Message = "Error interno al subir la imagen.", Detail = ex.Message });
+            if (storedFile != null)
+            {
+                try
+                {
+                    await fileStorageService.DeleteFileAsync(storedFile.ObjectName, CancellationToken.None);
+                }
+                catch
+                {
+                    // Preserve the database error; cleanup can be reconciled operationally.
+                }
+            }
+            throw;
         }
     }
 }

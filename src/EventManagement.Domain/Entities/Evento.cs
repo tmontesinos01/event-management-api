@@ -16,8 +16,6 @@ public class Evento : BaseEntity
     public int CreatedBy { get; set; }
     public int CategoryId { get; set; }
 
-    public int? CreatorId { get; set; }
-
     public double Latitude { get; set; }
 
     public double Longitude { get; set; }

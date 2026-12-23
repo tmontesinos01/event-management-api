@@ -2,6 +2,7 @@ using EventManagement.Application.DTOs.Usuarios;
 using EventManagement.Application.Interfaces;
 using EventManagement.Domain.Entities;
 using EventManagement.Domain.Interfaces;
+using EventManagement.Application.Exceptions;
 
 namespace EventManagement.Application.Services;
 
@@ -30,20 +31,32 @@ public class UsuarioService : IUsuarioService
         return MapToResponseDto(usuario);
     }
 
-    public async Task<UsuarioResponseDto> UpdateAsync(int id, UsuarioUpdateDto dto)
+    public async Task<UsuarioResponseDto> UpdateAsync(int id, UsuarioUpdateDto dto, int actorId, bool isAdmin)
     {
+        if (actorId != id && !isAdmin)
+            throw AppException.Forbidden();
+
         var usuario = await _unitOfWork.Usuarios.GetByIdAsync(id);
         if (usuario == null || !usuario.Activo)
-            throw new Exception("Usuario no encontrado.");
+            throw AppException.NotFound("Usuario", id);
 
         usuario.Nombre = dto.Nombre;
         
         if (dto.IdPerfil != null)
         {
+            if (!isAdmin)
+                throw AppException.Forbidden("Solo un administrador puede cambiar perfiles.");
+
+            var perfilActual = await _unitOfWork.Perfiles.GetByIdAsync(usuario.IdPerfil);
             // Validar que el perfil exista
             var perfil = await _unitOfWork.Perfiles.GetByIdAsync((int)dto.IdPerfil);
             if (perfil == null)
-                throw new Exception("Perfil asignado no válido.");
+                throw AppException.NotFound("Perfil", (int)dto.IdPerfil);
+
+            if (actorId == id && usuario.IdPerfil != perfil.Id &&
+                await _unitOfWork.Usuarios.CountActiveByPerfilAsync(usuario.IdPerfil) <= 1 &&
+                string.Equals(perfilActual?.Nombre, "Admin", StringComparison.OrdinalIgnoreCase))
+                throw AppException.Conflict("No puedes retirar el último perfil administrador de tu propia cuenta.");
                 
             usuario.IdPerfil = (int)dto.IdPerfil;
         }

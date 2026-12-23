@@ -34,38 +34,27 @@ public class PerfilesController : ControllerBase
     }
 
     [HttpPost("crear")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Create([FromBody] PerfilCreateDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        try
-        {
-            var result = await _perfilService.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { Message = ex.Message });
-        }
+        var result = await _perfilService.CreateAsync(dto);
+        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
     [HttpPut("actualizar/{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Update(int id, [FromBody] PerfilUpdateDto dto)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        try
-        {
-            var result = await _perfilService.UpdateAsync(id, dto);
-            return Ok(result);
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { Message = ex.Message });
-        }
+        var result = await _perfilService.UpdateAsync(id, dto);
+        return Ok(result);
     }
 
     [HttpDelete("eliminar/{id}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var result = await _perfilService.DeleteAsync(id);
