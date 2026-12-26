@@ -24,7 +24,10 @@ public class EventoRepository : Repository<Evento>, IEventoRepository
 
     public async Task<IEnumerable<Evento>> GetByCreatorAsync(int usuarioId)
     {
-        return await _dbSet.Where(e => e.CreatedBy.Equals(usuarioId) && !e.IsDeleted).ToListAsync();
+        return await _dbSet
+            .Include(e => e.Images)
+            .Where(e => e.CreatedBy.Equals(usuarioId) && !e.IsDeleted)
+            .ToListAsync();
     }
 
     public async Task<Evento?> GetByIdWithDetailsAsync(int id)

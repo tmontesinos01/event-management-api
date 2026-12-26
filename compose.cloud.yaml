@@ -1,0 +1,42 @@
+name: event-management-cloud
+
+services:
+  cloud-sql-proxy:
+    image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.4
+    restart: unless-stopped
+    command:
+      - --auto-iam-authn
+      - --address=0.0.0.0
+      - --port=3308
+      - weetout-ec162:southamerica-east1:pilipoint
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /credentials/adc.json
+    volumes:
+      - type: bind
+        source: "${CLOUDSQL_ADC_PATH:?Define CLOUDSQL_ADC_PATH en PowerShell}"
+        target: /credentials/adc.json
+        read_only: true
+        bind:
+          create_host_path: false
+
+  api:
+    build: .
+    depends_on:
+      - cloud-sql-proxy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Cors__AllowedOrigins__0: "http://localhost:3000"
+      Database__MigrateOnStartup: "false"
+      ConnectionStrings__DefaultConnection: "Server=cloud-sql-proxy;Port=3308;Database=weetout;User ID=montesinost81;"
+      JwtSettings__SecretKey: ${JwtSettings__SecretKey:?Configura la clave JWT de desarrollo}
+      JwtSettings__Issuer: EventManagementAPI-Local
+      JwtSettings__Audience: EventManagementClient-Local
+      FileStorage__Provider: Local
+      FileStorage__UploadPath: /app/uploads
+    ports:
+      - "127.0.0.1:5112:8080"
+    volumes:
+      - uploads:/app/uploads
+
+volumes:
+  uploads:

@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using EventManagement.API.HealthChecks;
 using EventManagement.API.Middleware;
+using EventManagement.API.Serialization;
 using EventManagement.Application;
 using EventManagement.Infrastructure;
 using EventManagement.Infrastructure.Data;
@@ -32,7 +33,8 @@ builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLi
 
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter()));
 builder.Services.AddRouting(options =>
 {
     options.LowercaseUrls = true;
@@ -113,6 +115,21 @@ var forwardedOptions = new ForwardedHeadersOptions
     ForwardLimit = 1
 };
 app.UseForwardedHeaders(forwardedOptions);
+// Serve local media before routing selects the legacy GCS redirect endpoint.
+var fileSettings = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<FileStorageSettings>>().Value;
+if (string.Equals(fileSettings.Provider, "Local", StringComparison.OrdinalIgnoreCase))
+{
+    if (string.IsNullOrWhiteSpace(fileSettings.UploadPath))
+        throw new InvalidOperationException("FileStorage:UploadPath es obligatorio para el almacenamiento local.");
+
+    Directory.CreateDirectory(fileSettings.UploadPath);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(Path.GetFullPath(fileSettings.UploadPath)),
+        RequestPath = "/uploads"
+    });
+}
+
 app.UseRouting();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseCors("ConfiguredOrigins");
@@ -130,20 +147,6 @@ if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Ope
 
 app.UseAuthentication();
 app.UseAuthorization();
-
-var fileSettings = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<FileStorageSettings>>().Value;
-if (string.Equals(fileSettings.Provider, "Local", StringComparison.OrdinalIgnoreCase))
-{
-    if (string.IsNullOrWhiteSpace(fileSettings.UploadPath))
-        throw new InvalidOperationException("FileStorage:UploadPath es obligatorio para el almacenamiento local.");
-
-    Directory.CreateDirectory(fileSettings.UploadPath);
-    app.UseStaticFiles(new StaticFileOptions
-    {
-        FileProvider = new PhysicalFileProvider(Path.GetFullPath(fileSettings.UploadPath)),
-        RequestPath = "/uploads"
-    });
-}
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new HealthCheckOptions

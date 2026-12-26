@@ -72,7 +72,7 @@ public class EventoService : IEventoService
 
     public async Task<EventoResponseDto> UpdateAsync(int id, EventoUpdateDto dto, int usuarioId, bool isAdmin)
     {
-        var evento = await _unitOfWork.Eventos.GetByIdAsync(id);
+        var evento = await _unitOfWork.Eventos.GetByIdWithDetailsAsync(id);
         if (evento == null || evento.IsDeleted)
             throw AppException.NotFound("Evento", id);
 
@@ -93,10 +93,34 @@ public class EventoService : IEventoService
         evento.DateTo = dto.DateTo;
         evento.UpdatedAt = DateTime.UtcNow;
 
-        _unitOfWork.Eventos.Update(evento);
         await _unitOfWork.SaveChangesAsync();
 
         return MapToResponseDto(evento);
+    }
+
+    public async Task<IEnumerable<EventoResponseDto>> GetByCreatorAsync(int usuarioId)
+    {
+        var eventos = await _unitOfWork.Eventos.GetByCreatorAsync(usuarioId);
+
+        return eventos.Select(MapToResponseDto);
+    }
+
+    public async Task<string> RemoveMediaAsync(int id, string url, int usuarioId, bool isAdmin)
+    {
+        var evento = await _unitOfWork.Eventos.GetByIdWithDetailsAsync(id);
+        if (evento == null || evento.IsDeleted)
+            throw AppException.NotFound("Evento", id);
+
+        if (evento.CreatedBy != usuarioId && !isAdmin)
+            throw AppException.Forbidden("Solo el propietario o un administrador puede modificar este evento.");
+
+        var media = evento.Images.FirstOrDefault(i => i.Url == url)
+            ?? throw new AppException("El archivo no pertenece a este evento.", 404);
+
+        _unitOfWork.EventoImages.Remove(media);
+        await _unitOfWork.SaveChangesAsync();
+
+        return media.Url;
     }
 
     public async Task<bool> DeleteAsync(int id, int usuarioId, bool isAdmin)

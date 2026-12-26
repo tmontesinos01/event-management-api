@@ -13,5 +13,6 @@ WORKDIR /app
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 COPY --from=build --chown=$APP_UID:$APP_UID /out .
+RUN mkdir -p /app/uploads && chown "$APP_UID:$APP_UID" /app/uploads
 USER $APP_UID
 ENTRYPOINT ["dotnet", "EventManagement.API.dll"]

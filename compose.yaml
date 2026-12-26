@@ -1,4 +1,26 @@
 services:
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Cors__AllowedOrigins__0: "http://localhost:3000"
+      Database__MigrateOnStartup: "true"
+      ConnectionStrings__DefaultConnection: 'Server=db;Port=3306;Database=weetout;User ID="${MYSQL_USER:-weetout_local}";Password="${MYSQL_PASSWORD}";'
+      JwtSettings__SecretKey: ${JwtSettings__SecretKey:-}
+      JwtSettings__Issuer: EventManagementAPI-Local
+      JwtSettings__Audience: EventManagementClient-Local
+      FileStorage__Provider: ${FileStorage__Provider:-Local}
+      FileStorage__UploadPath: /app/uploads
+      FileStorage__MaxFileSizeBytes: ${FileStorage__MaxFileSizeBytes:-5242880}
+      CloudStorage__Bucket: ${CloudStorage__Bucket:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-5111}:8080"
+    volumes:
+      - weetout_uploads:/app/uploads
+
   db:
     image: mysql:8.0.36
     environment:
@@ -19,3 +41,4 @@ services:
 
 volumes:
   weetout_mysql_data:
+  weetout_uploads:

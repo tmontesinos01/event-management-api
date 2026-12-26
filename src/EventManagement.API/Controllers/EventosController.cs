@@ -51,6 +51,38 @@ public class EventosController : ControllerBase
         return Ok(evento);
     }
 
+    [HttpGet("obtener-por-usuario/{idUsuario}")]
+    public async Task<IActionResult> GetByUser(int idUsuario)
+    {
+        var eventos = await _eventoService.GetByCreatorAsync(idUsuario);
+        return Ok(eventos);
+    }
+
+    [HttpDelete("{id}/media")]
+    public async Task<IActionResult> RemoveMedia(
+        int id,
+        [FromQuery] string url,
+        [FromServices] IFileStorageService fileStorageService,
+        [FromServices] ILogger<EventosController> logger)
+    {
+        var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(usuarioId, out var actorId)) return Unauthorized();
+
+        var storedUrl = await _eventoService.RemoveMediaAsync(id, url, actorId, User.IsInRole("Admin"));
+        var objectName = Uri.UnescapeDataString(storedUrl[(storedUrl.LastIndexOf('/') + 1)..]);
+        try
+        {
+            await fileStorageService.DeleteFileAsync(objectName, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning("Media file cleanup failed with {ExceptionType}; object {ObjectName}",
+                ex.GetType().Name, objectName);
+        }
+
+        return Ok(new { Message = "Archivo eliminado con éxito." });
+    }
+
     [HttpPost("crear")]
     public async Task<IActionResult> Create([FromBody] EventoCreateDto dto)
     {

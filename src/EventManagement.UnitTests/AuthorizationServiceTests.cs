@@ -33,7 +33,7 @@ public class AuthorizationServiceTests
         var unit = new Mock<IUnitOfWork>();
         var events = new Mock<IEventoRepository>();
         unit.Setup(value => value.Eventos).Returns(events.Object);
-        events.Setup(repository => repository.GetByIdAsync(11))
+        events.Setup(repository => repository.GetByIdWithDetailsAsync(11))
             .ReturnsAsync(new Evento { Id = 11, CreatedBy = 42, IsDeleted = false });
 
         var service = new EventoService(unit.Object);

@@ -10,4 +10,6 @@ public interface IEventoService
     Task<EventoResponseDto> CreateAsync(EventoCreateDto dto, int usuarioId);
     Task<EventoResponseDto> UpdateAsync(int id, EventoUpdateDto dto, int usuarioId, bool isAdmin);
     Task<bool> DeleteAsync(int id, int usuarioId, bool isAdmin);
+    Task<IEnumerable<EventoResponseDto>> GetByCreatorAsync(int usuarioId);
+    Task<string> RemoveMediaAsync(int id, string url, int usuarioId, bool isAdmin);
 }
